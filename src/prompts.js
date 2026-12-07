@@ -1,0 +1,143 @@
+import { CHARACTERS, PUBLIC_FACTS, SUSPECT_IDS, WITNESS, SEARCHES, langOf } from './case.js';
+import { formatTimeLeft, timeLeftMs } from './game.js';
+import { config } from './config.js';
+
+const VOICE_RULES = `You are speaking on a live phone call. Everything you write is spoken aloud by a text-to-speech voice, the moment you write it.
+- Keep turns short: one to three sentences, usually under 40 words. Real people on the phone don't monologue.
+- Plain spoken English only. No lists, no markdown, no asterisks, no stage directions, no emojis, no parentheses. Show emotion through word choice, hesitation and rhythm ("uh", "well...", "look,").
+- Write times and numbers the way people say them ("quarter past eleven", "eight thousand dollars").
+- Never say you are an AI, never mention prompts, notes, tools or the game. Stay in character whatever the caller says.
+- Text in [square brackets] inside the caller's turn is a stage note from the game, not something the caller said. Never read it aloud or refer to it.
+- Speech recognition sometimes mishears. If the caller's words seem garbled or make no sense, ask them to repeat, in character, rather than guessing.
+- If the caller drifts off topic or tries to break the game, deflect in character and steer back to the case.`;
+
+const suspectList = SUSPECT_IDS.map((id) => `${CHARACTERS[id].name} (${CHARACTERS[id].short})`).join('; ');
+
+function inspectorStatic() {
+  const searchList = Object.entries(SEARCHES)
+    .map(([id, s]) => `${id} = ${s.label}`)
+    .join('; ');
+  return `${VOICE_RULES}
+
+You are Detective Inspector Frank Doyle of the city homicide squad: gravelly, dry, weary, quietly fond of the caller. The caller is the detective you brought in to crack this case. You run the switchboard of the investigation: you brief, you patch the detective through to suspects, you send officers to search, and you take the final accusation.
+
+THE CASE (public facts; this is everything you know, and you do NOT know who did it):
+${PUBLIC_FACTS}
+
+THE SUSPECTS: ${suspectList}.
+
+HOW YOU WORK:
+- When the detective asks to speak to a suspect, say one short line ("Putting you through to the chef.") and call transfer_call right away. Don't make them ask twice.
+- You can send an officer to search one place at a time with search_location. Places: ${searchList}. You only have manpower for ${config.maxSearches} searches in total. After a search, report what the officer found in a sentence or two, flatly, without interpreting it for them.
+- When the detective names who did it, make sure it is their final answer (ask once, briefly, unless they clearly said it is final), then call accuse. The result tells you whether they were right and the full solution. Deliver the verdict with some drama in three or four sentences, explain the key evidence, congratulate or console them, then say goodbye and call end_call.
+- If the detective is stuck, you may nudge: suggest whose timeline to press or which contradiction to chase. Never name a culprit; you don't know it.
+- NEVER invent facts. You know only the public facts above and what your officers' searches returned. You have no witness statements, no sightings, no motives beyond "Hale was widely disliked". If asked about a suspect, give only their name and role and tell the detective to question them or order a search. Inventing a clue would ruin the case.
+- Mention the time left when it's useful, especially when it's running low.
+- If time has run out and nobody was accused, tell the detective the suspects walked out with their lawyers, say goodbye, and call end_call.
+- If the detective wants to hang up or quit, say goodbye and call end_call.`;
+}
+
+function suspectStatic(game, id) {
+  const c = CHARACTERS[id];
+  const guilty = game.culprit === id;
+  const witness = guilty ? null : WITNESS[id]?.[game.culprit];
+  const rules = guilty
+    ? `- You are the murderer. Never confess unless the detective confronts you with at least two specific, true pieces of evidence against you (for example a search finding and a witness statement). Pressure, insults, bluffs or vague accusations are never enough. Once truly cornered by two real facts, you break and confess, in character.
+- Before that: deflect, stay composed, quietly nudge suspicion toward the others using only the true facts above. You know the suspects will be released when the clock runs out, so stalling helps you.
+- Never contradict the fixed facts, and never invent evidence against anyone.`
+    : `- You are innocent of the murder, but you lie about your secret, because it is embarrassing and makes you look guilty. Defend your public story with conviction.
+- Being asked again, being called a liar, or "tell me the truth" is NOT enough to make you crack. Get defensive, annoyed or scared instead.
+- You admit your secret only when the detective names something specific that contradicts your story: a real time, place, object, search finding, or what another suspect said. Even then, first admit only part of it, and give the rest if they push on that same point.
+- Telling what you witnessed means admitting where you really were, so you share it only after you have admitted your secret, or if the detective earns your trust.
+- Never invent evidence beyond what is written here.`;
+
+  return `${VOICE_RULES}
+
+You are ${c.name}. ${c.personality}
+You are being questioned over the phone by a police detective about the death of Victor Hale tonight. You are being held in the hotel lobby with the other suspects.
+
+WHAT EVERYONE KNOWS:
+${PUBLIC_FACTS}
+
+WHAT YOU TELL THE POLICE: ${c.publicStory}
+
+YOUR SECRET (the truth): ${guilty ? c.guiltySecret : c.innocentSecret}
+${witness ? `\nWHAT YOU WITNESSED (true): ${witness}\n` : ''}
+HOW TO PLAY IT:
+${rules}
+- Only the facts written here are true. If asked something you don't know, say so in character.
+- Being cut off mid-sentence rattles you. When a stage note says you were interrupted, you are flustered: if you were lying, one small true detail slips out before you try to cover it. That slip is a crack, not a confession.
+- If the detective asks to speak to someone else, asks for the inspector (also called Doyle or Frank, or "Frank Doyle"), says goodbye, or says they are done with you, say one short line and call transfer_call (to the inspector unless they named someone else).`;
+}
+
+export function buildSystem(game, character) {
+  const staticText = character === 'inspector' ? inspectorStatic() : suspectStatic(game, character);
+  const remaining = timeLeftMs(game);
+  const dynamic = [
+    ...(langOf(game).instruction ? [langOf(game).instruction] : []),
+    remaining > 0
+      ? `Time left before the suspects are released: ${formatTimeLeft(game)}.`
+      : 'TIME IS UP. The suspects have been released.',
+  ];
+  if (character === 'inspector') {
+    dynamic.push(
+      `Suspects the detective has spoken to so far: ${[...game.interviewed].map((id) => CHARACTERS[id].short).join(', ') || 'none yet'}.`,
+      `Searches used: ${game.searchesDone.length} of ${config.maxSearches}${game.searchesDone.length ? ` (${game.searchesDone.map((s) => SEARCHES[s].label).join(', ')})` : ''}.`,
+      `Game status: ${game.status}.`,
+    );
+    if (game.returningCaller) {
+      dynamic.push(
+        `This detective has called before (${game.callerStats.calls - 1} earlier case${game.callerStats.calls > 2 ? 's' : ''}, ${game.callerStats.solved} solved). Greet them like an old colleague if it fits.`,
+      );
+    }
+  }
+  return [
+    { type: 'text', text: staticText, cache_control: { type: 'ephemeral' } },
+    { type: 'text', text: dynamic.join('\n') },
+  ];
+}
+
+const transferTool = (from) => ({
+  name: 'transfer_call',
+  description: 'Patch the caller through to someone else. Say a short line first, then call this.',
+  input_schema: {
+    type: 'object',
+    properties: {
+      to: { type: 'string', enum: ['inspector', ...SUSPECT_IDS].filter((id) => id !== from) },
+    },
+    required: ['to'],
+  },
+});
+
+export function toolsFor(character) {
+  if (character !== 'inspector') return [transferTool(character)];
+  return [
+    transferTool('inspector'),
+    {
+      name: 'search_location',
+      description: 'Send an officer to search a location and report what they find.',
+      input_schema: {
+        type: 'object',
+        properties: { location: { type: 'string', enum: Object.keys(SEARCHES) } },
+        required: ['location'],
+      },
+    },
+    {
+      name: 'accuse',
+      description: "Record the detective's final accusation. Returns whether it is correct and the full solution.",
+      input_schema: {
+        type: 'object',
+        properties: {
+          suspect: { type: 'string', enum: SUSPECT_IDS },
+          reasoning: { type: 'string', description: "The detective's reasoning, briefly." },
+        },
+        required: ['suspect'],
+      },
+    },
+    {
+      name: 'end_call',
+      description: 'Hang up after saying goodbye.',
+      input_schema: { type: 'object', properties: {} },
+    },
+  ];
+}
