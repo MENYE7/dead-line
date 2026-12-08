@@ -251,7 +251,9 @@ export function attachRelay(ws, { llm, expectedCallSid, onGameOver }) {
       }
       case 'accuse': {
         if (game.status !== 'active') return { result: `The case is already closed (${game.status}).` };
-        if (timeLeftMs(game) <= 0) {
+        // 90 seconds of grace: a detective who names the killer just as the
+        // clock runs out should not lose on a technicality.
+        if (Date.now() > game.deadline + 90_000) {
           game.status = 'expired';
           return { result: 'Too late: the suspects were released before the accusation. Tell the detective, without revealing the culprit.' };
         }
