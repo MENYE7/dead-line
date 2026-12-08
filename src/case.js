@@ -171,7 +171,7 @@ export const LANGS = {
     closed: 'Désolé, cette ligne est fermée. Rappelez plus tard.',
     dead: 'Désolé détective, la ligne a coupé. Rappelez et on reprendra.',
     instruction:
-      'LANGUAGE: The detective is playing in French. Speak only natural spoken French from France, whatever language the case file is written in. Address the detective as "vous" and "détective". Keep names as they are (Bellini, Lady Ashford, Sam Reyes, Victor Hale, hôtel Meridian). Say times the French way ("onze heures et quart").',
+      'LANGUAGE: The detective is playing in French. Speak only natural spoken French from France, whatever language the case file is written in. Address the detective as "vous" and "détective". Keep names as they are (Bellini, Lady Ashford, Sam Reyes, Victor Hale, hôtel Meridian). Say times the French way ("onze heures et quart"). The wine cellar is "la cave" (never "grotte"); a search is "une fouille"; the dry store is "la réserve de la cuisine".',
   },
 };
 
