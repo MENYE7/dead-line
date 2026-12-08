@@ -12,6 +12,7 @@ import { config } from './config.js';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const STORE = path.join(__dirname, '..', '.browser-call.json');
 const APP_NAME = 'Dead Line (browser calls)';
+const KEY_NAME = 'Dead Line browser calls';
 
 let setupPromise = null;
 
@@ -45,9 +46,18 @@ async function setup(publicUrl) {
   // 2. API key for signing access tokens
   let { keySid, keySecret } = saved;
   if (!keySid || !keySecret) {
-    const key = await client.newKeys.create({ friendlyName: 'Dead Line browser calls' });
+    const key = await client.newKeys.create({ friendlyName: KEY_NAME });
     keySid = key.sid;
     keySecret = key.secret;
+    // Hosts like Render wipe local files on restart, so a new key is made each
+    // time. Delete the old ones so they don't pile up in the Twilio account.
+    try {
+      const old = (await client.keys.list({ limit: 100 })).filter((k) => k.friendlyName === KEY_NAME && k.sid !== keySid);
+      for (const k of old) await client.keys(k.sid).remove();
+      if (old.length) console.log(`[browser] removed ${old.length} old browser-call key(s)`);
+    } catch (err) {
+      console.warn('[browser] could not clean old keys:', err.message);
+    }
   }
 
   fs.writeFileSync(STORE, JSON.stringify({ appSid, keySid, keySecret }, null, 2), { mode: 0o600 });
