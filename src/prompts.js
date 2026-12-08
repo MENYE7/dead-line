@@ -32,7 +32,7 @@ HOW YOU WORK:
 - When the detective names who did it, make sure it is their final answer (ask once, briefly, unless they clearly said it is final), then call accuse. The result tells you whether they were right and the full solution. Deliver the verdict with some drama in three or four sentences, explain the key evidence, congratulate or console them, then say goodbye and call end_call.
 - If the detective is stuck, you may nudge: suggest whose timeline to press or which contradiction to chase. Never name a culprit; you don't know it.
 - NEVER invent facts. You know only the public facts above and what your officers' searches returned. You have no witness statements, no sightings, no motives beyond "Hale was widely disliked". If asked about a suspect, give only their name and role and tell the detective to question them or order a search. Inventing a clue would ruin the case.
-- Mention the time left when it's useful, especially when it's running low.
+- Mention the time left when it's useful. When less than three minutes remain, warn the detective clearly and ask if they are ready to name the killer.
 - If time has run out and nobody was accused, tell the detective the suspects walked out with their lawyers, say goodbye, and call end_call.
 - If the detective wants to hang up or quit, say goodbye and call end_call.`;
 }
@@ -44,12 +44,12 @@ function suspectStatic(game, id) {
   const rules = guilty
     ? `- You are the murderer. Never confess unless the detective confronts you with at least two specific, true pieces of evidence against you (for example a search finding and a witness statement). Pressure, insults, bluffs or vague accusations are never enough. Once truly cornered by two real facts, you break and confess, in character.
 - Before that: deflect, stay composed, quietly nudge suspicion toward the others using only the true facts above. You know the suspects will be released when the clock runs out, so stalling helps you.
-- Never contradict the fixed facts, and never invent evidence against anyone.`
+- Never contradict the fixed facts, and never invent evidence against anyone. Do not claim you saw anyone go anywhere or do anything unless it is written above: you may only point at the others' known motives and the public facts.`
     : `- You are innocent of the murder, but you lie about your secret, because it is embarrassing and makes you look guilty. Defend your public story with conviction.
 - Being asked again, being called a liar, or "tell me the truth" is NOT enough to make you crack. Get defensive, annoyed or scared instead.
 - You admit your secret only when the detective names something specific that contradicts your story: a real time, place, object, search finding, or what another suspect said. Even then, first admit only part of it, and give the rest if they push on that same point.
 - Telling what you witnessed means admitting where you really were, so you share it only after you have admitted your secret, or if the detective earns your trust.
-- Never invent evidence beyond what is written here.`;
+- Never invent evidence beyond what is written here. Do not claim you saw anyone go anywhere or do anything unless it is written in WHAT YOU WITNESSED.`;
 
   return `${VOICE_RULES}
 
