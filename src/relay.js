@@ -191,6 +191,7 @@ export function attachRelay(ws, { llm, expectedCallSid, onGameOver }) {
     // Never read stage notes aloud: drop anything between [ and ], even when
     // the brackets arrive in different chunks of the stream.
     let inBracket = false;
+    let startedSpeaking = false;
     const speakable = (t) => {
       let out = '';
       for (const ch of t) {
@@ -210,8 +211,12 @@ export function attachRelay(ws, { llm, expectedCallSid, onGameOver }) {
         signal: ac.signal,
         onText: (t) => {
           if (gen !== s.gen) return;
-          const clean = speakable(t).replace(/[*_#`]/g, '');
+          let clean = speakable(t).replace(/[*_#`]/g, '');
+          // Never let the voice open with bare punctuation (": ", "...") that
+          // the text-to-speech would read out as "deux points".
+          if (!startedSpeaking) clean = clean.replace(/^[^\p{L}\p{N}]+/u, '');
           if (!clean) return;
+          startedSpeaking = true;
           if (!firstTokenAt) {
             firstTokenAt = Date.now();
             emit(game, 'latency', { ms: firstTokenAt - started });
