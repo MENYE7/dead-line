@@ -55,7 +55,7 @@ const SUSPECT_WORDS = {
 };
 export function detectAccusation(text = '') {
   const t = text.toLowerCase().replace(/[’]/g, "'");
-  const clear = /\b(killed|murdered|poisoned|is the killer|is the murderer|is the culprit|did it|is guilty|i accuse|it was|a tué|a empoisonné|est le coupable|est la coupable|est coupable|est l'assassin|j'accuse)(?![a-z])/.test(t) || /\bc'est .{1,40} qui\b/.test(t);
+  const clear = /\b(killed|murdered|poisoned|is the killer|is the murderer|is the culprit|did it|is guilty|i accuse|it was|a tué|a empoisonné|est le coupable|est la coupable|est coupable|est l'assassin|j'accuse|is a criminal|is the criminal|is criminal|est un criminel|est le criminel|est criminel)(?![a-z])/.test(t) || /\bc'est .{1,40} qui\b/.test(t);
   if (!clear || /\?\s*$/.test(t) || /\b(not|didn't|pas|n'a)\b/.test(t)) return null;
   const hits = Object.keys(SUSPECT_WORDS).filter((id) => SUSPECT_WORDS[id].test(t));
   return hits.length === 1 ? hits[0] : null;
