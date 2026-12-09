@@ -229,6 +229,45 @@ check('thinking blocks are never sent back to Claude', () => {
   });
 }
 
+// Time runs out while talking to a suspect: back to the inspector for a final call
+{
+  const { attachRelay } = await import('../src/relay.js');
+  const { createGame } = await import('../src/game.js');
+  const mk = () => {
+    const sent = [];
+    const ws = { readyState: 1, send: (m) => sent.push(JSON.parse(m)), on: (ev, fn) => { if (ev === 'message') ws.msg = fn; }, close() {} };
+    return { ws, sent };
+  };
+  const g = createGame('CAtimeup', '+2', 'fr');
+  g.deadline = Date.now() + 100;
+  const a = mk();
+  attachRelay(a.ws, { llm: { async stream() { return { content: [{ type: 'text', text: 'Hmm.' }] }; } } });
+  a.ws.msg(JSON.stringify({ type: 'setup', callSid: 'CAtimeup', customParameters: { character: 'porter', greeting: 'Salut' } }));
+  await sleep(500);
+  check('when the clock runs out, a suspect hands back to the inspector', () => {
+    assert.match(a.sent.map((m) => m.token || '').join(''), /avocat/);
+  });
+  for (let i = 0; i < 60 && !a.sent.some((m) => m.type === 'end'); i++) await sleep(250);
+  const endMsg = a.sent.find((m) => m.type === 'end');
+  check('…with a transfer to the inspector', () => assert.deepEqual(JSON.parse(endMsg.handoffData), { action: 'transfer', to: 'inspector' }));
+  const rh = await post('/handoff', { CallSid: 'CAtimeup', SessionStatus: 'ended', HandoffData: endMsg.handoffData });
+  check('the inspector opens the final call by asking who did it', () => assert.match(parseTwiml(rh.text).greeting, /Qui a tué Victor Hale/));
+  const b = mk();
+  let calls = 0;
+  attachRelay(b.ws, { llm: { async stream() {
+    calls++;
+    return calls === 1
+      ? { content: [{ type: 'tool_use', id: 't1', name: 'accuse', input: { suspect: g.culprit } }] }
+      : { content: [{ type: 'text', text: 'Bravo.' }] };
+  } } });
+  b.ws.msg(JSON.stringify({ type: 'setup', callSid: 'CAtimeup', customParameters: { character: 'inspector', greeting: parseTwiml(rh.text).greeting } }));
+  g.deadline = Date.now() - 150_000; // the detective took a long time getting back
+  await sleep(50);
+  b.ws.msg(JSON.stringify({ type: 'prompt', voicePrompt: "C'est la comtesse", last: true }));
+  await sleep(100);
+  check('an accusation during the final call still gets a verdict', () => assert.equal(g.status, 'solved'));
+}
+
 console.log(`\n${ok} checks passed. Culprit this run: ${game.culprit}. Transcript:`);
 for (const l of game.transcript) console.log(`  ${l.name}: ${l.text}`);
 server.close();
