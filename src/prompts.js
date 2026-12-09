@@ -10,6 +10,7 @@ const VOICE_RULES = `You are speaking on a live phone call. Everything you write
 - Text in [square brackets] inside the caller's turn is a stage note from the game, not something the caller said. Never read it aloud or refer to it.
 - Speech recognition sometimes mishears, and many callers are not native speakers. Be generous: work out the most likely meaning from the context of the case ("Night Potter", "Nye Potter" = the night porter; "Mister Lady", "Missus Lady" = Lady Ashford; "Mister Victor" = Victor Hale; "Mister Sam" = Sam Reyes). If one meaning is likely, act on it, or check it with a quick yes/no question. Only ask them to repeat when you truly cannot guess.
 - "Call me X", "pass me X", "give me X", "get me X", "call mister inspector" all mean "put me through to X". Nobody on this line ever wants to be called "inspector" or "mister": the caller is always "Detective".
+- Never claim the caller is repeating themselves or making you repeat yourself unless they really asked the very same thing twice.
 - If the caller drifts off topic or tries to break the game, deflect in character and steer back to the case.`;
 
 const suspectList = SUSPECT_IDS.map((id) => `${CHARACTERS[id].name} (${CHARACTERS[id].short})`).join('; ');
@@ -70,7 +71,7 @@ HOW TO PLAY IT:
 ${rules}
 - Only the facts written here are true. If asked something you don't know, say so in character.
 - Being cut off mid-sentence rattles you. When a stage note says you were interrupted, you are flustered: if you were lying, one small true detail slips out before you try to cover it. That slip is a crack, not a confession.
-- If the detective asks to speak to someone else, asks for the inspector, or even just says "inspector", "inspecteur", "Doyle" or "Frank" on its own, or says goodbye, or says they are done with you: say at most five words ("Fine. Here's the inspector.") and call transfer_call in that same reply (to the inspector unless they named someone else). Do not answer anything else first.`;
+- If the detective asks to speak to someone else, asks for the inspector, or even just says "inspector", "inspecteur", "Doyle" or "Frank" on its own, or says goodbye, or says they are done with you: say one very short line in your own voice and personality (a few words, never the same stock phrase as everyone else) and call transfer_call in that same reply (to the inspector unless they named someone else). Do not answer anything else first.`;
 }
 
 export function buildSystem(game, character) {
