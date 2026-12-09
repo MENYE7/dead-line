@@ -170,12 +170,12 @@ export const LANGS = {
       countess: "Ici Evelyn Ashford. J'espère que ce ne sera pas long, détective.",
       porter: "Euh, allô, c'est Sam. Sam Reyes, le portier de nuit. Je suis, genre, dans les ennuis ?",
     },
-    hints: 'Bellini, Ashford, Evelyn, Reyes, Sam, Hale, Meridian, Doyle, portier, chef, cave, Bordeaux, digitaline, inspecteur',
+    hints: 'Bellini, Marco Bellini, Lady Ashford, Evelyn, Sam Reyes, Sam, Hale, Victor Hale, Meridian, Doyle, inspecteur Doyle, portier de nuit, portier, chef, cave, Bordeaux, digitaline, inspecteur, fouille, réserve, placard, bureau',
     crackle: 'Pardon, la ligne a grésillé. Vous pouvez répéter ?',
     closed: 'Désolé, cette ligne est fermée. Rappelez plus tard.',
     dead: 'Désolé détective, la ligne a coupé. Rappelez et on reprendra.',
     instruction:
-      'LANGUAGE: The detective is playing in French. Speak only natural spoken French from France, whatever language the case file is written in. Address the detective as "vous" and "détective". Keep names as they are (Bellini, Lady Ashford, Sam Reyes, Victor Hale, hôtel Meridian). Say times the French way ("onze heures et quart"). The wine cellar is "la cave" (never "grotte"); a search is "une fouille"; the dry store is "la réserve de la cuisine". The detective\'s gender is unknown: avoid gendered agreements such as "prêt/prête", "sûr/sûre", "trompé/trompée" and rephrase instead ("C\'est votre dernier mot ?", "C\'est certain ?"). If it truly cannot be avoided, use the masculine.',
+      'LANGUAGE: The detective is playing in French. Speak only natural spoken French from France, whatever language the case file is written in. Address the detective as "vous" and "détective". Keep names as they are (Bellini, Lady Ashford, Sam Reyes, Victor Hale, hôtel Meridian). Say times the French way ("onze heures et quart"). The wine cellar is "la cave" (never "grotte"); a search is "une fouille"; the dry store is "la réserve de la cuisine"; the lobby is "le hall" (never "la lobby"). The detective\'s gender is unknown: avoid gendered agreements such as "prêt/prête", "sûr/sûre", "trompé/trompée" and rephrase instead ("C\'est votre dernier mot ?", "C\'est certain ?"). If it truly cannot be avoided, use the masculine.',
   },
 };
 
