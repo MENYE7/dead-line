@@ -8,7 +8,7 @@ import twilio from 'twilio';
 
 import { config } from './config.js';
 import { CHARACTERS, SOLUTIONS, LANGS, langOf } from './case.js';
-import { createGame, getGame, bus } from './game.js';
+import { createGame, getGame, bus, timeLeftMs } from './game.js';
 import { attachRelay } from './relay.js';
 import { createLLM } from './llm.js';
 import { createBrowserToken, allowToken } from './browserCall.js';
@@ -110,7 +110,8 @@ app.post('/handoff', twilioOnly, (req, res) => {
 
   if (data.action === 'transfer' && CHARACTERS[data.to]) {
     const L = langOf(game);
-    const greeting = data.to === 'inspector' ? L.returnGreeting : L.greetings[data.to];
+    const finalCall = data.to === 'inspector' && game.status === 'active' && timeLeftMs(game) <= 0;
+    const greeting = data.to === 'inspector' ? (finalCall ? L.finalGreeting : L.returnGreeting) : L.greetings[data.to];
     console.log(`[call] ${CallSid} transfer -> ${data.to}`);
     return res.send(relayTwiml(req, CallSid, data.to, greeting));
   }
