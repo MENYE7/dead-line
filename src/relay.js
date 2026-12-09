@@ -27,6 +27,15 @@ export function isFiller(text = '') {
   return words.length > 0 && words.length <= 5 && words.every((w) => FILLER_WORDS.has(w));
 }
 
+const HOLD_PHRASES = [
+  'let me see', 'let me think', 'let me check', 'hold on', 'hang on', 'wait', 'wait a second', 'wait a minute', 'one moment', 'one second', 'just a moment', 'just a second', 'give me a second', 'give me a moment', 'hmm let me see', 'um let me see',
+  'attendez', 'attends', 'un instant', 'un moment', 'une seconde', 'voyons', 'voyons voir', 'laissez-moi réfléchir', 'laisse-moi réfléchir', 'je réfléchis', 'deux secondes', 'minute',
+];
+export function isHold(text = '') {
+  const t = text.toLowerCase().replace(/[.,!?;:…"]/g, ' ').replace(/\b(uh|um|euh|hmm|hm|so|bon|alors|ok|okay)\b/g, ' ').replace(/\s+/g, ' ').trim();
+  return t.length > 0 && HOLD_PHRASES.includes(t);
+}
+
 function pushUser(history, blocks) {
   const last = history.at(-1);
   if (last?.role === 'user') last.content.push(...blocks);
@@ -83,6 +92,7 @@ export function attachRelay(ws, { llm, expectedCallSid, onGameOver }) {
         if (!s.game || s.closing) return;
         clearSilence();
         s.nudges = 0;
+        if (isHold(msg.voicePrompt || '')) return hold(msg.voicePrompt);
         decideCutNote(msg.voicePrompt || '');
         return respond(msg.voicePrompt || '');
       case 'interrupt':
@@ -169,6 +179,15 @@ export function attachRelay(ws, { llm, expectedCallSid, onGameOver }) {
     respond(note);
   }
 
+  // "Let me see", "hold on", "attendez"…: the detective is thinking. Stay
+  // quiet and let them finish; the silence nudge still applies later.
+  function hold(text) {
+    s.lastCut = null;
+    logLine(s.game, 'detective', text);
+    pushUser(s.history, [{ type: 'text', text }]);
+    armSilence('');
+  }
+
   function respond(userText) {
     cancelStream();
     const note = s.pendingNote;
@@ -192,6 +211,7 @@ export function attachRelay(ws, { llm, expectedCallSid, onGameOver }) {
     // the brackets arrive in different chunks of the stream.
     let inBracket = false;
     let startedSpeaking = false;
+    let lastChar = '';
     const speakable = (t) => {
       let out = '';
       for (const ch of t) {
@@ -216,6 +236,9 @@ export function attachRelay(ws, { llm, expectedCallSid, onGameOver }) {
           // the text-to-speech would read out as "deux points".
           if (!startedSpeaking) clean = clean.replace(/^[^\p{L}\p{N}]+/u, '');
           if (!clean) return;
+          // Missing space between sentences ("roughly.If you"): add it back.
+          if (/[.!?…]$/.test(lastChar) && /^\p{L}/u.test(clean)) clean = ' ' + clean;
+          lastChar = clean.slice(-1);
           startedSpeaking = true;
           if (!firstTokenAt) {
             firstTokenAt = Date.now();
@@ -249,6 +272,7 @@ export function attachRelay(ws, { llm, expectedCallSid, onGameOver }) {
       .filter((b) => b.type === 'text')
       .map((b) => b.text)
       .join(' ')
+      .replace(/([.!?…])(?=\p{Lu})/gu, '$1 ')
       .trim();
     if (spoken) logLine(game, s.character, spoken);
 
