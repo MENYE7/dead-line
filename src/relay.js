@@ -4,7 +4,7 @@
 // into gameplay.
 
 import { CHARACTERS, SOLUTIONS, SEARCHES, searchResult, langOf } from './case.js';
-import { getGame, logLine, emit, timeLeftMs, markSolved } from './game.js';
+import { getGame, logLine, emit, timeLeftMs, formatTimeLeft, markSolved } from './game.js';
 import { buildSystem, toolsFor } from './prompts.js';
 import { config } from './config.js';
 
@@ -34,6 +34,17 @@ const HOLD_PHRASES = [
 export function isHold(text = '') {
   const t = text.toLowerCase().replace(/[.,!?;:…"]/g, ' ').replace(/\b(uh|um|euh|hmm|hm|so|bon|alors|ok|okay)\b/g, ' ').replace(/\s+/g, ' ').trim();
   return t.length > 0 && HOLD_PHRASES.includes(t);
+}
+
+// The detective asks to go back to the inspector (English or French, including
+// non-native phrasings like "call me inspector" and the bare word).
+export function wantsInspector(text = '') {
+  const t = text.toLowerCase().replace(/[.,!?;:…"]/g, ' ').replace(/[’]/g, "'").replace(/\s+/g, ' ').trim();
+  const who = "(?:the |mister |mr |monsieur |l'|le )?(?:inspector|inspecteur|doyle|frank doyle|frank)";
+  if (new RegExp(`^(?:uh |um |euh |ok |okay |bon )?${who}(?: please| s'il vous plaît)?$`).test(t)) return true;
+  return new RegExp(`\\b(?:call|pass|give|get|put|bring|send|transfer|connect)(?: me)?(?: back)?(?: to| through to| with)? ${who}\\b`).test(t)
+    || new RegExp(`\\b(?:passez|passe|appelez|appelle|donnez|redonnez|repassez|mettez)(?:-moi| moi)?(?: avec)? ${who}\\b`).test(t)
+    || new RegExp(`\\b(?:back to|retour à|je veux parler à|i want to (?:talk|speak) to|let me (?:talk|speak) to) ${who}\\b`).test(t);
 }
 
 function pushUser(history, blocks) {
@@ -93,6 +104,7 @@ export function attachRelay(ws, { llm, expectedCallSid, onGameOver }) {
         clearSilence();
         s.nudges = 0;
         if (isHold(msg.voicePrompt || '')) return hold(msg.voicePrompt);
+        if (s.character !== 'inspector' && wantsInspector(msg.voicePrompt || '')) return handBack(msg.voicePrompt);
         decideCutNote(msg.voicePrompt || '');
         return respond(msg.voicePrompt || '');
       case 'interrupt':
@@ -188,13 +200,29 @@ export function attachRelay(ws, { llm, expectedCallSid, onGameOver }) {
     armSilence('');
   }
 
+  // "Call me inspector", "passez-moi l'inspecteur", or just "Inspector": no
+  // need to ask Claude, hand the detective straight back with a line in voice.
+  function handBack(text) {
+    cancelStream();
+    s.lastCut = null;
+    logLine(s.game, 'detective', text);
+    const line = langOf(s.game).handBack?.[s.character] || '';
+    if (line) {
+      send({ type: 'text', token: line, last: true });
+      logLine(s.game, s.character, line);
+    }
+    return endSession({ action: 'transfer', to: 'inspector' }, line);
+  }
+
   function respond(userText) {
     cancelStream();
     const note = s.pendingNote;
     s.pendingNote = null;
     const isMeta = userText.startsWith('[');
     if (!isMeta) logLine(s.game, 'detective', userText);
-    pushUser(s.history, [{ type: 'text', text: note ? `${note}\n${userText}` : userText }]);
+    // Stamp every turn with the real clock so nobody repeats a stale "eight minutes".
+    const clock = timeLeftMs(s.game) > 0 ? `[Clock: ${formatTimeLeft(s.game)} left.]` : '[Clock: time is up.]';
+    pushUser(s.history, [{ type: 'text', text: `${note ? `${note}\n` : ''}${userText}\n${clock}` }]);
     return runTurn();
   }
 
