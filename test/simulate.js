@@ -229,6 +229,20 @@ check('thinking blocks are never sent back to Claude', () => {
   });
 }
 
+// A reply that opens with bare punctuation is not read out
+{
+  const { attachRelay } = await import('../src/relay.js');
+  const { createGame } = await import('../src/game.js');
+  const sent = [];
+  const ws = { readyState: 1, send: (m) => sent.push(JSON.parse(m)), on: (ev, fn) => { if (ev === 'message') ws.msg = fn; }, close() {} };
+  createGame('CApunct', '+3');
+  attachRelay(ws, { llm: { async stream({ onText }) { for (const t of [':', ' ...', ' Well', '... yes.']) onText(t); return { content: [{ type: 'text', text: ': ... Well... yes.' }] }; } } });
+  ws.msg(JSON.stringify({ type: 'setup', callSid: 'CApunct', customParameters: { character: 'countess', greeting: 'Hi' } }));
+  ws.msg(JSON.stringify({ type: 'prompt', voicePrompt: 'Did you have an affair with Hale?', last: true }));
+  await sleep(50);
+  check('bare punctuation is never spoken as "colon"', () => assert.equal(sent.filter((m) => m.type === 'text').map((m) => m.token).join('').trim(), 'Well... yes.'));
+}
+
 // Time runs out while talking to a suspect: back to the inspector for a final call
 {
   const { attachRelay } = await import('../src/relay.js');
