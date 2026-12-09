@@ -263,6 +263,22 @@ check('thinking blocks are never sent back to Claude', () => {
   });
 }
 
+// Clear accusations are spotted by the server
+{
+  const { detectAccusation } = await import('../src/relay.js');
+  check('clear accusations are recognised, questions are not', () => {
+    assert.equal(detectAccusation('Mister Sam killed mister Victor'), 'porter');
+    assert.equal(detectAccusation('I accuse the chief'), 'chef');
+    assert.equal(detectAccusation("J'accuse Lady Ashford"), 'countess');
+    assert.equal(detectAccusation("C'est Bellini qui a tué Victor"), 'chef');
+    assert.equal(detectAccusation('Le portier a tué Victor'), 'porter');
+    assert.equal(detectAccusation('Did Sam kill him?'), null);
+    assert.equal(detectAccusation("Sam didn't do it"), null);
+    assert.equal(detectAccusation('Put me through to the chef'), null);
+    assert.equal(detectAccusation("C'est le chef que je veux interroger"), null);
+  });
+}
+
 // Time runs out while talking to a suspect: back to the inspector for a final call
 {
   const { attachRelay } = await import('../src/relay.js');
