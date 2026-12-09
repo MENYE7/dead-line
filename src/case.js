@@ -149,6 +149,7 @@ export const LANGS = {
     returnGreeting: CHARACTERS.inspector.returnGreeting,
     finalGreeting: "Doyle. That's time, Detective. The lawyers are at the door and I can hold them one more minute. Who killed Victor Hale?",
     timeUp: "Sorry, Detective, my lawyer just walked in. I've got nothing more to say. Let me put you back to Doyle.",
+    handBack: { chef: 'Bene, bene. Go, talk to your inspector.', countess: 'Gladly. Do give Doyle my regards.', porter: "Oh, uh, okay. Putting you back to Doyle. Thanks." },
     greetings: { chef: CHARACTERS.chef.greeting, countess: CHARACTERS.countess.greeting, porter: CHARACTERS.porter.greeting },
     hints: 'Bellini, Marco Bellini, Lady Ashford, Ashford, Evelyn, Sam Reyes, Sam, Hale, Victor Hale, Meridian, Doyle, Inspector Doyle, night porter, porter, chef, cellar, wine cellar, Bordeaux, digitalis, search, handbag, cupboard, office, dry store, accuse, killer',
     crackle: 'Sorry, the line crackled. Could you say that again?',
@@ -165,6 +166,7 @@ export const LANGS = {
     returnGreeting: "Doyle à l'appareil. Qu'est-ce que vous avez, détective ?",
     finalGreeting: "Doyle. C'est l'heure, détective. Les avocats sont à la porte, je peux les retenir encore une minute. Qui a tué Victor Hale ?",
     timeUp: "Désolé, détective, mon avocat vient d'arriver. Je n'ai plus rien à dire. Je vous repasse l'inspecteur Doyle.",
+    handBack: { chef: "Bene, bene. Allez, je vous repasse votre inspecteur.", countess: "Avec plaisir. Mes amitiés à l'inspecteur Doyle.", porter: "Ah, euh, d'accord. Je vous repasse l'inspecteur. Merci." },
     greetings: {
       chef: "Bellini. Oui, oui, je sais pourquoi vous appelez. Posez vos questions, mon ami, j'ai une cuisine à fermer.",
       countess: "Ici Evelyn Ashford. J'espère que ce ne sera pas long, détective.",
