@@ -243,6 +243,15 @@ check('thinking blocks are never sent back to Claude', () => {
   check('bare punctuation is never spoken as "colon"', () => assert.equal(sent.filter((m) => m.type === 'text').map((m) => m.token).join('').trim(), 'Well... yes.'));
 }
 
+// "Let me see" is a pause, not a question
+{
+  const { isHold } = await import('../src/relay.js');
+  check('thinking out loud does not trigger a reply', () => {
+    assert.ok(isHold('Let me see.') && isHold('Hmm, hold on') && isHold('Attendez...') && isHold('Euh, voyons voir'));
+    assert.ok(!isHold('Let me see the cellar') && !isHold('Wait, where were you at eleven?'));
+  });
+}
+
 // Time runs out while talking to a suspect: back to the inspector for a final call
 {
   const { attachRelay } = await import('../src/relay.js');
