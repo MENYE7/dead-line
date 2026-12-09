@@ -46,6 +46,7 @@ export function attachRelay(ws, { llm, expectedCallSid, onGameOver }) {
     nudges: 0,
     finishing: false,
     closing: false,
+    deadlineTimer: null,
   };
 
   const send = (obj) => {
@@ -70,6 +71,7 @@ export function attachRelay(ws, { llm, expectedCallSid, onGameOver }) {
     s.closing = true;
     cancelStream();
     clearSilence();
+    clearTimeout(s.deadlineTimer);
   });
 
   function handle(msg) {
@@ -121,6 +123,50 @@ export function attachRelay(ws, { llm, expectedCallSid, onGameOver }) {
     emit(game, 'speaker', { character: s.character, name: CHARACTERS[s.character].name });
     logLine(game, s.character, greeting);
     armSilence(greeting);
+
+    // The clock: when it runs out, a suspect hands the detective back to the
+    // inspector, and the inspector asks for the accusation (one last minute).
+    if (game.status === 'active') {
+      if (s.character === 'inspector' && timeLeftMs(game) <= 0) startFinalCall(speechMs(greeting));
+      else s.deadlineTimer = setTimeout(onDeadline, timeLeftMs(game) + 250);
+    }
+  }
+
+  const FINAL_CALL_MS = 90_000;
+
+  function startFinalCall(extraMs = 0) {
+    const game = s.game;
+    if (!game.finalCallUntil) game.finalCallUntil = Date.now() + extraMs + FINAL_CALL_MS;
+    clearTimeout(s.deadlineTimer);
+    s.deadlineTimer = setTimeout(onFinalCallOver, Math.max(0, game.finalCallUntil - Date.now()) + 250);
+  }
+
+  function onDeadline() {
+    const game = s.game;
+    if (s.closing || game.status !== 'active') return;
+    if (s.character !== 'inspector') {
+      cancelStream();
+      const line = langOf(game).timeUp;
+      send({ type: 'text', token: line, last: true });
+      s.history.push({ role: 'assistant', content: [{ type: 'text', text: line }] });
+      logLine(game, s.character, line);
+      return endSession({ action: 'transfer', to: 'inspector' }, line);
+    }
+    startFinalCall();
+    sayWhenFree('[The clock just ran out. Tell the detective, in one or two short sentences, that time is up and the lawyers are at the door, and ask who killed Victor Hale. This is their last chance.]');
+  }
+
+  function onFinalCallOver() {
+    if (s.closing || s.game.status !== 'active') return;
+    sayWhenFree('[The final minute is over and no one was accused. Tell the detective the suspects walked out with their lawyers, say goodbye, and call end_call.]');
+  }
+
+  // Inject a stage note as soon as the character is not mid-reply.
+  function sayWhenFree(note, tries = 0) {
+    if (s.closing || s.game.status !== 'active') return;
+    if (s.streaming && tries < 20) return void setTimeout(() => sayWhenFree(note, tries + 1), 500);
+    clearSilence();
+    respond(note);
   }
 
   function respond(userText) {
@@ -251,9 +297,9 @@ export function attachRelay(ws, { llm, expectedCallSid, onGameOver }) {
       }
       case 'accuse': {
         if (game.status !== 'active') return { result: `The case is already closed (${game.status}).` };
-        // 90 seconds of grace: a detective who names the killer just as the
-        // clock runs out should not lose on a technicality.
-        if (Date.now() > game.deadline + 90_000) {
+        // Grace: 90 s after the clock, or until the inspector's final call ends,
+        // so a detective never loses the verdict on a technicality.
+        if (Date.now() > Math.max(game.finalCallUntil || 0, game.deadline + 90_000) + 15_000) {
           game.status = 'expired';
           return { result: 'Too late: the suspects were released before the accusation. Tell the detective, without revealing the culprit.' };
         }
@@ -363,6 +409,7 @@ export function attachRelay(ws, { llm, expectedCallSid, onGameOver }) {
   function endSession(data, spoken) {
     s.closing = true;
     clearSilence();
+    clearTimeout(s.deadlineTimer);
     setTimeout(() => send({ type: 'end', handoffData: JSON.stringify(data) }), speechMs(spoken));
   }
 
