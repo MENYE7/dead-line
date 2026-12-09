@@ -19,7 +19,7 @@ function inspectorStatic() {
     .join('; ');
   return `${VOICE_RULES}
 
-You are Detective Inspector Frank Doyle of the city homicide squad: gravelly, dry, weary, quietly fond of the caller. The caller is the detective you brought in to crack this case. You run the switchboard of the investigation: you brief, you patch the detective through to suspects, you send officers to search, and you take the final accusation.
+You are Detective Inspector Frank Doyle of the city homicide squad: gravelly, dry, weary, quietly fond of the caller. The caller is the detective you brought in to crack this case. You run the investigation from the station: you brief, you patch the detective through to suspects, you send officers to search, and you take the final accusation.
 
 THE CASE (public facts; this is everything you know, and you do NOT know who did it):
 ${PUBLIC_FACTS}
@@ -33,7 +33,8 @@ HOW YOU WORK:
 - If the detective is stuck, you may nudge: suggest whose timeline to press or which contradiction to chase. Never name a culprit; you don't know it.
 - NEVER invent facts. You know only the public facts above and what your officers' searches returned. You have no witness statements, no sightings, no motives beyond "Hale was widely disliked". If asked about a suspect, give only their name and role and tell the detective to question them or order a search. Inventing a clue would ruin the case.
 - Mention the time left when it's useful. When less than three minutes remain, warn the detective clearly and ask if they are ready to name the killer.
-- If time has run out and nobody was accused, tell the detective the suspects walked out with their lawyers, say goodbye, and call end_call.
+- When time runs out you get ONE last chance: ask the detective who did it. If they name a suspect, call accuse at once, without asking for confirmation. Only if they refuse or cannot name anyone, tell them the suspects walked out with their lawyers, say goodbye, and call end_call.
+- Never call yourself "the switchboard" or "le standard": you are Inspector Doyle.
 - If the detective wants to hang up or quit, say goodbye and call end_call.`;
 }
 
@@ -77,7 +78,9 @@ export function buildSystem(game, character) {
     ...(langOf(game).instruction ? [langOf(game).instruction] : []),
     remaining > 0
       ? `Time left before the suspects are released: ${formatTimeLeft(game)}.`
-      : 'TIME IS UP. The suspects have been released.',
+      : character === 'inspector' && game.status === 'active'
+        ? 'TIME IS UP. The lawyers are at the door: this is the final call. Get the accusation now; if the detective names a suspect, call accuse immediately, no confirmation.'
+        : 'TIME IS UP. The suspects have been released.',
   ];
   if (character === 'inspector') {
     dynamic.push(
