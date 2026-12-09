@@ -151,7 +151,7 @@ export const LANGS = {
     timeUp: "Sorry, Detective, my lawyer just walked in. I've got nothing more to say. Let me put you back to Doyle.",
     handBack: { chef: 'Bene, bene. Go, talk to your inspector.', countess: 'Gladly. Do give Doyle my regards.', porter: "Oh, uh, okay. Putting you back to Doyle. Thanks." },
     greetings: { chef: CHARACTERS.chef.greeting, countess: CHARACTERS.countess.greeting, porter: CHARACTERS.porter.greeting },
-    hints: 'Bellini, Marco Bellini, Lady Ashford, Ashford, Evelyn, Sam Reyes, Sam, Hale, Victor Hale, Meridian, Doyle, Inspector Doyle, night porter, porter, chef, cellar, wine cellar, Bordeaux, digitalis, search, handbag, cupboard, office, dry store, accuse, killer',
+    hints: 'Bellini, Marco Bellini, Lady Ashford, Ashford, Evelyn, Sam Reyes, Sam, Hale, Victor Hale, Meridian, Doyle, Inspector Doyle, night porter, porter, chef, the chef, cellar, wine cellar, Bordeaux, digitalis, search, handbag, cupboard, office, dry store, accuse, killer',
     crackle: 'Sorry, the line crackled. Could you say that again?',
     closed: 'Sorry, this line is closed. Please call back.',
     dead: 'Sorry Detective, the line went dead. Call back and we will pick it up.',
