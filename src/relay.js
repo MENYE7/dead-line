@@ -339,8 +339,9 @@ export function attachRelay(ws, { llm, expectedCallSid, onGameOver }) {
     cancelStream();
 
     if (wasStreaming) {
-      // Reply was cut before Claude finished: keep only what the caller heard.
-      s.history.push({ role: 'assistant', content: [{ type: 'text', text: `${spokenPart || '...'} —` }] });
+      // Reply was cut before Claude finished: keep only what the caller heard
+      // (nothing at all if the voice had not started yet).
+      if (spokenPart) s.history.push({ role: 'assistant', content: [{ type: 'text', text: `${spokenPart} —` }] });
     } else {
       // Reply finished generating but the voice was still talking.
       const last = s.history.at(-1);
@@ -348,13 +349,15 @@ export function attachRelay(ws, { llm, expectedCallSid, onGameOver }) {
         last.content = [{ type: 'text', text: `${spokenPart} —` }];
       }
     }
-    if (wasStreaming) {
+    if (!spokenPart) {
+      // Cut before a single word was heard: nothing to show on the board.
+    } else if (wasStreaming) {
       // The line was never shown: show the part the caller heard.
       logLine(s.game, s.character, `${spokenPart} —`, { interrupted: true });
     } else {
       // The full line is already on the board: mark it as cut, don't repeat it.
       const prev = [...s.game.transcript].reverse().find((l) => l.speaker === s.character);
-      if (prev && spokenPart) Object.assign(prev, { text: `${spokenPart} —`, interrupted: true });
+      if (prev) Object.assign(prev, { text: `${spokenPart} —`, interrupted: true });
       emit(s.game, 'cut', { speaker: s.character, text: `${spokenPart} —` });
     }
 
