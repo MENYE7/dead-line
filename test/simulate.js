@@ -272,6 +272,7 @@ check('thinking blocks are never sent back to Claude', () => {
     assert.equal(detectAccusation("J'accuse Lady Ashford"), 'countess');
     assert.equal(detectAccusation("C'est Bellini qui a tué Victor"), 'chef');
     assert.equal(detectAccusation('Le portier a tué Victor'), 'porter');
+    assert.equal(detectAccusation('Mr. Sam is a criminal.'), 'porter');
     assert.equal(detectAccusation('Did Sam kill him?'), null);
     assert.equal(detectAccusation("Sam didn't do it"), null);
     assert.equal(detectAccusation('Put me through to the chef'), null);
