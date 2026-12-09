@@ -47,6 +47,20 @@ export function wantsInspector(text = '') {
     || new RegExp(`\\b(?:back to|retour à|je veux parler à|i want to (?:talk|speak) to|let me (?:talk|speak) to) ${who}\\b`).test(t);
 }
 
+// A clear accusation ("Bellini killed Victor", "j'accuse Sam") → suspect id.
+const SUSPECT_WORDS = {
+  chef: /\b(bellini|marco|chef|chief|cook|cuisinier)\b/,
+  countess: /\b(ashford|evelyn|lady|countess|comtesse|madame)\b/,
+  porter: /\b(sam|reyes|porter|portier|potter)\b/,
+};
+export function detectAccusation(text = '') {
+  const t = text.toLowerCase().replace(/[’]/g, "'");
+  const clear = /\b(killed|murdered|poisoned|is the killer|is the murderer|is the culprit|did it|is guilty|i accuse|it was|a tué|a empoisonné|est le coupable|est la coupable|est coupable|est l'assassin|j'accuse)(?![a-z])/.test(t) || /\bc'est .{1,40} qui\b/.test(t);
+  if (!clear || /\?\s*$/.test(t) || /\b(not|didn't|pas|n'a)\b/.test(t)) return null;
+  const hits = Object.keys(SUSPECT_WORDS).filter((id) => SUSPECT_WORDS[id].test(t));
+  return hits.length === 1 ? hits[0] : null;
+}
+
 function pushUser(history, blocks) {
   const last = history.at(-1);
   if (last?.role === 'user') last.content.push(...blocks);
@@ -106,6 +120,10 @@ export function attachRelay(ws, { llm, expectedCallSid, onGameOver }) {
         if (isHold(msg.voicePrompt || '')) return hold(msg.voicePrompt);
         if (s.character !== 'inspector' && wantsInspector(msg.voicePrompt || '')) return handBack(msg.voicePrompt);
         decideCutNote(msg.voicePrompt || '');
+        if (s.character === 'inspector' && s.game.status === 'active') {
+          const accused = detectAccusation(msg.voicePrompt || '');
+          if (accused) s.pendingNote = `${s.pendingNote ? `${s.pendingNote}\n` : ''}[Stage note: this is a clear accusation of ${CHARACTERS[accused].name}. Call accuse with suspect "${accused}" right now. Do not ask for confirmation and do not comment on it first.]`;
+        }
         return respond(msg.voicePrompt || '');
       case 'interrupt':
         return onInterrupt(msg);
@@ -266,6 +284,7 @@ export function attachRelay(ws, { llm, expectedCallSid, onGameOver }) {
           if (!clean) return;
           // Missing space between sentences ("roughly.If you"): add it back.
           if (/[.!?…]$/.test(lastChar) && /^\p{L}/u.test(clean)) clean = ' ' + clean;
+          clean = clean.replace(/([a-z][.!?])(?=\p{Lu}\p{Ll})/gu, '$1 ');
           lastChar = clean.slice(-1);
           startedSpeaking = true;
           if (!firstTokenAt) {
