@@ -147,6 +147,8 @@ export const LANGS = {
     firstGreeting: CHARACTERS.inspector.firstGreeting,
     returningPrefix: 'Detective, you again. Good. ',
     returnGreeting: CHARACTERS.inspector.returnGreeting,
+    finalGreeting: "Doyle. That's time, Detective. The lawyers are at the door and I can hold them one more minute. Who killed Victor Hale?",
+    timeUp: "Sorry, Detective, my lawyer just walked in. I've got nothing more to say. Let me put you back to Doyle.",
     greetings: { chef: CHARACTERS.chef.greeting, countess: CHARACTERS.countess.greeting, porter: CHARACTERS.porter.greeting },
     hints: 'Bellini, Ashford, Evelyn, Reyes, Sam, Hale, Meridian, Doyle, porter, chef, cellar, Bordeaux, digitalis',
     crackle: 'Sorry, the line crackled. Could you say that again?',
@@ -161,6 +163,8 @@ export const LANGS = {
       "Doyle, brigade criminelle. Merci d'avoir appelé, détective. Victor Hale, le propriétaire de l'hôtel Meridian, est mort dans sa propre cave à vin. Empoisonné. J'ai trois suspects dans le hall et dix minutes avant que leurs avocats les fassent sortir. Par qui voulez-vous commencer : le chef, Lady Ashford, ou le portier de nuit ?",
     returningPrefix: 'Détective, encore vous. Tant mieux. ',
     returnGreeting: "Doyle à l'appareil. Qu'est-ce que vous avez, détective ?",
+    finalGreeting: "Doyle. C'est l'heure, détective. Les avocats sont à la porte, je peux les retenir encore une minute. Qui a tué Victor Hale ?",
+    timeUp: "Désolé, détective, mon avocat vient d'arriver. Je n'ai plus rien à dire. Je vous repasse l'inspecteur Doyle.",
     greetings: {
       chef: "Bellini. Oui, oui, je sais pourquoi vous appelez. Posez vos questions, mon ami, j'ai une cuisine à fermer.",
       countess: "Ici Evelyn Ashford. J'espère que ce ne sera pas long, détective.",
