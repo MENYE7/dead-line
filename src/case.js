@@ -150,7 +150,7 @@ export const LANGS = {
     finalGreeting: "Doyle. That's time, Detective. The lawyers are at the door and I can hold them one more minute. Who killed Victor Hale?",
     timeUp: "Sorry, Detective, my lawyer just walked in. I've got nothing more to say. Let me put you back to Doyle.",
     greetings: { chef: CHARACTERS.chef.greeting, countess: CHARACTERS.countess.greeting, porter: CHARACTERS.porter.greeting },
-    hints: 'Bellini, Ashford, Evelyn, Reyes, Sam, Hale, Meridian, Doyle, porter, chef, cellar, Bordeaux, digitalis',
+    hints: 'Bellini, Marco Bellini, Lady Ashford, Ashford, Evelyn, Sam Reyes, Sam, Hale, Victor Hale, Meridian, Doyle, Inspector Doyle, night porter, porter, chef, cellar, wine cellar, Bordeaux, digitalis, search, handbag, cupboard, office, dry store, accuse, killer',
     crackle: 'Sorry, the line crackled. Could you say that again?',
     closed: 'Sorry, this line is closed. Please call back.',
     dead: 'Sorry Detective, the line went dead. Call back and we will pick it up.',
