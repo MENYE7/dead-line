@@ -220,7 +220,7 @@ check('thinking blocks are never sent back to Claude', () => {
   createGame('CAbracket', '+1');
   attachRelay(fakeWs, { llm: fakeLLM });
   fakeWs.msg(JSON.stringify({ type: 'setup', callSid: 'CAbracket', customParameters: { character: 'chef', greeting: 'Hi' } }));
-  fakeWs.msg(JSON.stringify({ type: 'prompt', voicePrompt: 'Get me the inspector', last: true }));
+  fakeWs.msg(JSON.stringify({ type: 'prompt', voicePrompt: 'Where were you at eleven?', last: true }));
   await sleep(50);
   const spoken = sent.filter((m) => m.type === 'text').map((m) => m.token).join('');
   check('bracketed stage notes are never spoken', () => {
@@ -249,6 +249,17 @@ check('thinking blocks are never sent back to Claude', () => {
   check('thinking out loud does not trigger a reply', () => {
     assert.ok(isHold('Let me see.') && isHold('Hmm, hold on') && isHold('Attendez...') && isHold('Euh, voyons voir'));
     assert.ok(!isHold('Let me see the cellar') && !isHold('Wait, where were you at eleven?'));
+  });
+}
+
+// Asking for the inspector is understood without asking Claude
+{
+  const { wantsInspector } = await import('../src/relay.js');
+  check('"call me inspector" and friends go back to the inspector', () => {
+    for (const t of ['Call me inspector.', 'Call me mister inspector', 'Inspector.', 'Give me the inspector please', 'Put me back to Doyle', 'Passez-moi l’inspecteur.', 'Appelez-moi l\'inspecteur', 'Inspecteur', 'I want to speak to the inspector'])
+      assert.ok(wantsInspector(t), t);
+    for (const t of ['Did you tell the inspector the truth?', 'What did Doyle ask you?', 'Call me Sam.', 'Where were you at eleven?'])
+      assert.ok(!wantsInspector(t), t);
   });
 }
 
